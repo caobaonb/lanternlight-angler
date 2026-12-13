@@ -226,6 +226,12 @@
     font-family: inherit;
     font-weight: 700;
   }
+  @media print {
+    @page { size: 13.33in 8.33in; margin: 0; }
+    body { background: #0b1c2e; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    footer { display: none; }
+    main { padding-bottom: 4px; }
+  }
 </style>
 </head>
 <body>
