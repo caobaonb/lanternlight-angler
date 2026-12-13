@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lanternlight Angler — a cozy fishing game</title>
+<style>
+  :root {
+    --ink: #eaf4fb;
+    --panel: #12283d;
+    --panel-2: #18334d;
+    --accent: #ffd23e;
+    --good: #7fe0a0;
+    --bad: #ff8a7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(180deg, #0b1c2e, #12314a);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 10px 18px 4px;
+    flex-wrap: wrap;
+  }
+  header h1 {
+    font-size: 26px;
+    margin: 0;
+    letter-spacing: 0.4px;
+  }
+  header h1 .lamp { color: var(--accent); }
+  .stat {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 4px 13px;
+    font-weight: 700;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .xp-wrap {
+    width: 110px;
+    height: 9px;
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 99px;
+    overflow: hidden;
+    display: inline-block;
+    vertical-align: middle;
+    margin-left: 7px;
+  }
+  #stat-xp { height: 100%; background: var(--good); width: 0%; transition: width 0.4s; }
+  header .spacer { flex: 1; }
+  header button, .tabs button, .spot {
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: var(--panel-2);
+    color: var(--ink);
+    border-radius: 9px;
+    padding: 6px 12px;
+    font-weight: 600;
+  }
+  header button:hover, .tabs button:hover, .spot:hover:not(:disabled) { background: #21456a; }
+  main {
+    display: flex;
+    gap: 14px;
+    padding: 8px 18px 16px;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .stage { position: relative; flex: none; }
+  canvas#game {
+    display: block;
+    width: 880px;
+    height: 600px;
+    border-radius: 14px;
+    box-shadow: 0 14px 44px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .message {
+    margin-top: 9px;
+    background: var(--panel);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 16px;
+    font-weight: 600;
+    min-height: 42px;
+  }
+  .message.alert { border-color: var(--accent); color: #ffe9a3; }
+  .message.good { border-color: var(--good); color: #d9ffe4; }
+  .message.bad { border-color: var(--bad); color: #ffd9d2; }
+  .panel {
+    width: 352px;
+    flex: none;
+    background: var(--panel);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    padding: 12px 14px;
+    max-height: 712px;
+    overflow-y: auto;
+  }
+  .panel h3 { margin: 14px 0 7px; font-size: 15px; color: #bcd8ee; text-transform: uppercase; letter-spacing: 0.8px; }
+  .spot-line { font-weight: 700; font-size: 15px; }
+  .gear-line { color: #a9c6dc; font-size: 13px; margin: 2px 0 9px; }
+  #spots { display: flex; flex-wrap: wrap; gap: 6px; }
+  .spot { font-size: 13px; padding: 5px 10px; }
+  .spot.here { background: #2e6a8a; border-color: var(--accent); }
+  .spot.locked { opacity: 0.75; }
+  .tabs { display: flex; gap: 6px; margin: 13px 0 4px; }
+  .tabs button { flex: 1; font-size: 13.5px; padding: 7px 2px; }
+  .tabs button.active { background: #2e6a8a; border-color: var(--accent); color: #fff; }
+  .hint { color: #a9c6dc; font-size: 13.5px; line-height: 1.45; }
+  .big-action {
+    width: 100%;
+    font: inherit;
+    font-weight: 800;
+    font-size: 16px;
+    padding: 11px;
+    border: none;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #ffd23e, #f0a832);
+    color: #4a2f00;
+    cursor: pointer;
+    margin: 6px 0 4px;
+  }
+  .big-action:hover { filter: brightness(1.07); }
+  .log-row, .shop-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 8px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.05);
+    margin-bottom: 6px;
+  }
+  .log-row.dim { opacity: 0.55; }
+  .shop-row.equipped-row { outline: 1.5px solid var(--good); }
+  .dot { width: 15px; height: 15px; border-radius: 50%; flex: none; border: 2px solid rgba(255,255,255,0.5); }
+  .quest-mark { font-size: 19px; color: var(--accent); flex: none; }
+  .log-main { flex: 1; display: flex; flex-direction: column; font-size: 14.5px; }
+  .log-main small { color: #a9c6dc; font-size: 12px; }
+  .log-side { text-align: right; display: flex; flex-direction: column; font-size: 14px; }
+  .log-side small { color: #a9c6dc; font-size: 12px; }
+  .new { color: var(--accent); font-style: normal; font-weight: 900; }
+  .shop-row button {
+    font: inherit;
+    font-weight: 700;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 12px;
+    background: #2e7a8a;
+    color: #fff;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .shop-row button:disabled { background: #41586c; cursor: not-allowed; opacity: 0.7; }
+  .equipped { color: var(--good); font-weight: 800; font-size: 13px; white-space: nowrap; }
+  .dex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dex-cell {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    font-size: 13px;
+  }
+  .dex-cell small { color: #a9c6dc; font-size: 11.5px; }
+  .dex-cell.unknown { opacity: 0.6; justify-content: center; min-height: 104px; }
+  .dex-silhouette { font-size: 34px; color: #5d7d99; font-weight: 900; }
+  #catch-card {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    transform: translate(-50%, -50%);
+    width: 430px;
+    background: rgba(13, 32, 50, 0.94);
+    border: 2px solid var(--accent);
+    border-radius: 18px;
+    padding: 16px 20px 18px;
+    text-align: center;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.6);
+    z-index: 5;
+  }
+  #catch-card.hidden, .hidden { display: none !important; }
+  #catch-title { font-size: 21px; font-weight: 900; letter-spacing: 1.5px; }
+  #catch-name { font-size: 31px; font-weight: 900; margin: 2px 0; }
+  #catch-meta { font-size: 15px; line-height: 1.55; color: #d7e9f5; }
+  #catch-continue {
+    margin-top: 12px;
+    font: inherit;
+    font-weight: 800;
+    font-size: 16px;
+    padding: 10px 30px;
+    border: none;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #ffd23e, #f0a832);
+    color: #4a2f00;
+    cursor: pointer;
+  }
+  #help {
+    margin: 0 18px 14px;
+    background: var(--panel);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    padding: 12px 18px;
+    line-height: 1.6;
+    font-size: 14.5px;
+  }
+  footer { text-align: center; color: #7fa3bd; font-size: 13px; padding-bottom: 14px; }
+  kbd {
+    background: rgba(255,255,255,0.14);
+    border-radius: 5px;
+    padding: 1px 7px;
+    font-family: inherit;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="lamp">🏮</span> Lanternlight Angler</h1>
+  <span class="stat" id="stat-coins">0 ◉</span>
+  <span class="stat"><span id="stat-level">Lv 1</span><span class="xp-wrap"><span id="stat-xp"></span></span></span>
+  <span class="stat" id="stat-caught">0 caught</span>
+  <span class="stat" id="stat-creel">Creel 0</span>
+  <span class="stat" id="stat-clock">Day 1</span>
+  <span class="spacer"></span>
+  <button id="help-btn">How to play</button>
+  <button id="mute-btn">🔊 Sound on</button>
+  <button id="reset-btn">Reset</button>
+</header>
+
+<div id="help" class="hidden">
+  <b>How to play.</b> Hold <kbd>SPACE</kbd> (or press and hold on the water) to charge,
+  release to cast — a short cast lands in the shallows, a long one in the deep, and
+  different fish live in each. Small dips are nibbles: striking then scares the fish.
+  When the <b>!</b> pops and the bobber dives, strike at once. Then hold to reel and
+  watch the tension bar: keep it in the green to tire the fish, and <b>release when it
+  runs</b> or the line snaps. Sell your creel in the Catch Log, buy rods and bait in the
+  Shop, and travel to new spots. Fish bite by spot, cast zone, time of day and weather —
+  rain and dusk are worth fishing through. Keys <kbd>1</kbd>–<kbd>4</kbd> switch tabs.
+</div>
+
+<main>
+  <section class="stage">
+    <canvas id="game" width="880" height="600"></canvas>
+    <div id="catch-card" class="hidden">
+      <div id="catch-title">Caught!</div>
+      <canvas id="catch-fish" width="340" height="130"></canvas>
+      <div id="catch-name">Fish</div>
+      <div id="catch-meta"></div>
+      <button id="catch-continue">Keep fishing</button>
+    </div>
+    <div class="message" id="message">Hold SPACE or press and hold to charge your cast.</div>
+  </section>
+
+  <aside class="panel">
+    <div class="spot-line" id="stat-spot">Willow Pond</div>
+    <div class="gear-line" id="stat-gear">Twig Rod · Bread Crumb</div>
+    <div id="spots"></div>
+    <nav class="tabs">
+      <button data-tab="log" class="active">🎣 Catch Log</button>
+      <button data-tab="shop">🛒 Shop</button>
+      <button data-tab="dex">📖 Field Guide</button>
+      <button data-tab="quests">★ Quests</button>
+    </nav>
+    <div id="panel-body"></div>
+  </aside>
+</main>
+
+<footer>An original cozy fishing game · 24 species · 4 spots · day, dusk, night and weather · progress saves in your browser</footer>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
